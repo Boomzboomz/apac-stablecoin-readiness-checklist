@@ -2,13 +2,16 @@
    External Engine: shared editorial design system
    Canonical tokens and utility classes for every tool in apps/.
 
-   Use:  <link rel="stylesheet" href="../../shared/tokens.css">
+   Use:  <link rel="stylesheet" href="./tokens.css"> (load before styles.css)
    Rules: flat surfaces only. No gradients, neon or glow. Teal means
    "active / live", amber "in consultation", slate "upcoming", rust "adverse".
    ========================================================================== */
 
-/* Standalone copy: the remote font import is removed. styles.css loads the same
-   two families from ./fonts/ so the page works offline. */
+/* Standalone copy synced from shared/tokens.css. The remote font import is
+   replaced by the two families served from ./fonts/, so the page works offline
+   and makes no external requests. */
+@font-face { font-family: "Inter"; src: url("./fonts/inter-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Source Serif 4"; src: url("./fonts/source-serif-4-latin.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
 /* 1. Tokens
    ========================================================================== */
@@ -40,6 +43,10 @@
   --accent-rust: #9E3B33;
   --accent-rust-soft: #FAECEB;
   --accent-slate: #3A4A58;
+  --accent-slate-soft: #ECEFF2;
+  /* Hairline borders for outlined pills (decoration, not text) */
+  --accent-amber-rule: #E8CFAE;
+  --accent-rust-rule: #E2BAB5;
 
   /* Geometry */
   --radius-card: 16px;
@@ -578,16 +585,345 @@ select { font: inherit; }
   *::after { transition: none !important; }
 }
 
+/* 12. Suite utilities
+   Pair with shared/suite-utils.js. Every pill carries a text label.
+   ========================================================================== */
+
+/* Toast: one polite live region, created by SuiteUtils.showToast() */
+.suite-toast {
+  position: fixed;
+  right: var(--space-4);
+  bottom: var(--space-4);
+  z-index: 1000;
+  max-width: min(360px, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--ink-primary);
+  border-left-width: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--ink-primary);
+  color: var(--bg-card);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 4px 16px rgba(26, 29, 31, 0.16);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(8px);
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s linear 160ms;
+  pointer-events: none;
+}
+
+.suite-toast:empty { padding: 0; border: 0; }
+
+.suite-toast.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition: opacity 160ms ease, transform 160ms ease, visibility 0s;
+}
+
+.suite-toast--success { border-left-color: #5FB3AD; }
+.suite-toast--warn { border-left-color: #E0A256; }
+.suite-toast--error { border-left-color: #E07A70; }
+
+/* Copy-link trigger feedback, set for 2s by copyShareLink() */
+[data-copied="true"] {
+  border-color: var(--accent-teal);
+  color: var(--accent-teal);
+}
+
+/* Shared pill geometry for the badges below; each works on its own
+   (class="badge-stale") or alongside .badge. */
+.badge-stale,
+.badge-verified,
+.badge-tier-official,
+.badge-tier-issuer,
+.badge-tier-secondary,
+.badge-warn-licence {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* "Verify freshness": last verified more than 30 days ago */
+.badge-stale {
+  border-color: var(--accent-amber-rule);
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber-ink);
+  cursor: help;
+}
+
+/* "Verified 3 Dec 2026": within the freshness window */
+.badge-verified {
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  font-weight: 500;
+  cursor: help;
+}
+
+/* Source tiers: official (regulator / statute) > issuer > secondary */
+.badge-tier-official {
+  background: var(--accent-teal-soft);
+  color: var(--accent-teal);
+}
+
+.badge-tier-issuer {
+  border-color: var(--border-strong);
+  background: var(--accent-slate-soft);
+  color: var(--accent-slate);
+}
+
+.badge-tier-secondary {
+  border-color: var(--border-strong);
+  border-style: dashed;
+  background: var(--bg-card);
+  color: var(--ink-secondary);
+}
+
+/* "No cited APAC licence": outlined, quieter than the filled .badge-adverse */
+.badge-warn-licence {
+  border-color: var(--accent-rust-rule);
+  background: var(--bg-card);
+  color: var(--accent-rust);
+}
+
+/* Print-only brief header and footer, filled by preparePrintHeader() */
+.print-brief-header,
+.print-brief-footer { display: none; }
+
+/* Hide on screen only (e.g. print-only notes) */
+.print-only { display: none; }
+
+/* 13. A4 print brief
+   ========================================================================== */
+
+@page {
+  size: A4 portrait;
+  margin: 14mm 14mm 16mm 14mm;
+}
+
 @media print {
-  body { background: var(--bg-card); }
-  .page-shell { max-width: none; padding: 0; }
+  :root {
+    --bg-paper: #FFFFFF;
+    --bg-subtle: #F4F2EE;
+    --shadow-card: none;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: var(--ink-primary);
+  }
+
+  body {
+    font-size: 9.5pt;
+    line-height: 1.45;
+    font-variant-numeric: tabular-nums;
+    orphans: 3;
+    widows: 3;
+  }
+
+  /* Keep tinted badges and status fills on paper */
+  .badge,
+  [class*="badge-"],
+  .meta-pill,
+  .print-brief-header {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .page-shell {
+    max-width: none;
+    padding: 0;
+  }
+
+  /* Interactive chrome */
+  .no-print,
+  .suite-toast,
+  .skip-link,
   .topbar nav,
-  .filter-bar { display: none; }
+  .filter-bar,
+  .filter-group,
+  .search-input,
+  .toolbar,
+  button:not(.print-keep),
+  [role="toolbar"],
+  .drawer:not(.print-active),
+  .backdrop:not(.print-active),
+  .drawer-backdrop:not(.print-active),
+  .modal-backdrop:not(.print-active),
+  noscript { display: none !important; }
+
+  .print-only { display: block; }
+
+  /* Brief header */
+  .print-brief-header {
+    display: block;
+    margin: 0 0 5mm;
+    padding: 0 0 3mm;
+    border-bottom: 1.5pt solid var(--ink-primary);
+    break-inside: avoid;
+    break-after: avoid;
+  }
+
+  .print-brief-header p { margin: 0; }
+
+  .print-brief-kicker {
+    color: var(--accent-teal);
+    font-size: 7.5pt;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .print-brief-title {
+    margin-top: 1mm;
+    font-family: var(--font-serif);
+    font-size: 18pt;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .print-brief-subtitle {
+    margin-top: 1mm;
+    color: var(--ink-secondary);
+    font-size: 9.5pt;
+  }
+
+  .print-brief-meta {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 1mm 6mm;
+    margin: 3mm 0 0;
+    font-size: 8.5pt;
+  }
+
+  .print-brief-meta > div { display: contents; }
+
+  .print-brief-meta dt {
+    color: var(--ink-secondary);
+    font-weight: 500;
+  }
+
+  .print-brief-meta dd {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .print-brief-scope {
+    margin-top: 2mm !important;
+    color: var(--ink-secondary);
+    font-size: 8pt;
+    font-style: italic;
+  }
+
+  .print-brief-footer {
+    display: block;
+    margin-top: 6mm;
+    padding-top: 2mm;
+    border-top: 0.75pt solid var(--border-strong);
+    color: var(--ink-secondary);
+    font-size: 7.5pt;
+    break-inside: avoid;
+  }
+
+  /* When the brief header is present it replaces the on-screen masthead rule */
+  .print-brief-header ~ .masthead,
+  .print-brief-header ~ * .masthead {
+    margin-bottom: 4mm;
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  h1 { font-size: 18pt; }
+  h2 { font-size: 13pt; }
+  h3 { font-size: 11pt; }
+
+  h1,
+  h2,
+  h3 { break-after: avoid; }
+
+  .section { margin-top: 6mm; }
+  .section-head { margin-bottom: 3mm; }
+
+  /* Cards, KPIs and sections stay whole where they fit */
   .card,
-  .kpi-card { box-shadow: none; break-inside: avoid; }
+  .kpi-card {
+    border-color: var(--border-strong);
+    border-radius: 6px;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .card { padding: 4mm; }
+  .kpi-card { padding: 3mm 4mm; }
+
+  .kpi-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3mm;
+    margin-bottom: 5mm;
+  }
+
+  .kpi-value { font-size: 15pt; }
+
+  .methodology-note,
+  .source-footer > * { break-inside: avoid; }
+
+  /* Tables: flow across pages, repeat the header row */
   .card-flush,
   .table-wrap { overflow: visible; }
+
   .card-flush { break-inside: auto; }
-  .data-table { min-width: 0; }
-  .data-table tr { break-inside: avoid; }
+
+  .data-table {
+    min-width: 0;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .data-table th,
+  .data-table td { padding: 1.6mm 2.4mm; }
+
+  .data-table thead { display: table-header-group; }
+  .data-table tfoot { display: table-footer-group; }
+
+  .data-table thead th {
+    border-bottom: 1pt solid var(--ink-primary);
+    color: var(--ink-primary);
+  }
+
+  .data-table tr,
+  .data-table td,
+  .data-table th { break-inside: avoid; }
+
+  .data-table tbody tr:hover { background: none; }
+
+  /* Links: plain ink in body copy, URL spelled out in source lists */
+  a {
+    color: var(--ink-primary);
+    text-decoration: none;
+  }
+
+  .source-footer a[href^="http"]::after,
+  .methodology-note a[href^="http"]::after {
+    content: " (" attr(href) ")";
+    color: var(--ink-secondary);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+
+  .source-footer {
+    margin-top: 6mm;
+    padding-top: 3mm;
+    font-size: 8pt;
+  }
 }
