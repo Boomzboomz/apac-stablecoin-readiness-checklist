@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Institutional Stablecoin Readiness Checklist</title>
+<meta name="description" content="A 28-control readiness checklist for APAC corporate treasurers and financial institution product leads adopting stablecoins across Singapore, Hong Kong, Japan, the UAE and the US. As of 21 Dec 2026.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230F6B66'/%3E%3Cpath d='M4 8.5l2.5 2.5L12 5' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./tokens.css">
+<link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<a class="skip-link" href="#profile">Skip to the checklist</a>
+<div class="page-shell">
+
+  <header>
+    <div class="masthead">
+      <div>
+        <h1>Institutional Stablecoin Readiness Checklist</h1>
+        <p class="standfirst">28 auditable controls for APAC corporate treasurers and financial institution product leads. Set your profile, mark each control and see exactly what blocks a stablecoin launch, with the public rule behind every item.</p>
+      </div>
+      <span class="meta-pill">As of 21 Dec 2026</span>
+    </div>
+
+    <div class="toolbar" role="toolbar" aria-label="Assessment actions">
+      <button type="button" class="btn btn-primary" id="btn-print">Export A4 PDF / Print</button>
+      <button type="button" class="btn" id="btn-sample">Load sample assessment</button>
+      <button type="button" class="btn" id="btn-export">Export JSON</button>
+      <button type="button" class="btn" id="btn-import">Import JSON</button>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+      <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+      <p class="toolbar-status" id="toolbar-status" role="status" aria-live="polite"></p>
+    </div>
+
+    <nav class="page-nav" aria-label="On this page">
+      <a href="#profile">Profile</a>
+      <a href="#summary">Readiness Summary</a>
+      <a href="#plan">Gap Action Plan</a>
+      <a href="#domains">6 Domains</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </header>
+
+  <!-- Print-only executive header -->
+  <section class="print-header" aria-hidden="true">
+    <div class="print-kicker">Institutional Stablecoin Readiness Checklist · Assessment brief</div>
+    <dl class="print-meta">
+      <div><dt>Organisation type</dt><dd id="ph-org"></dd></div>
+      <div><dt>Jurisdictions</dt><dd id="ph-juris"></dd></div>
+      <div><dt>Target use case</dt><dd id="ph-use"></dd></div>
+      <div><dt>Assessment date</dt><dd id="ph-date"></dd></div>
+    </dl>
+    <p class="print-scope" id="ph-scope"></p>
+  </section>
+
+  <main>
+    <section class="section section-first" id="profile" aria-labelledby="profile-h">
+      <div class="section-head">
+        <h2 id="profile-h">Profile</h2>
+        <p class="section-aside">Hard filters first: a control is in scope only if it matches all three.</p>
+      </div>
+      <div class="card profile-card">
+        <div class="filter-row" role="group" aria-labelledby="fl-org">
+          <span class="filter-label" id="fl-org">Organisation type</span>
+          <div class="filter-group" id="f-org" data-kind="org"></div>
+        </div>
+        <div class="filter-row" role="group" aria-labelledby="fl-juris">
+          <span class="filter-label" id="fl-juris">Primary APAC jurisdictions <span class="label-note">(choose one or more)</span></span>
+          <div class="filter-group" id="f-juris" data-kind="juris"></div>
+        </div>
+        <div class="filter-row" role="group" aria-labelledby="fl-use">
+          <span class="filter-label" id="fl-use">Target use case</span>
+          <div class="filter-group" id="f-use" data-kind="use"></div>
+        </div>
+        <div class="filter-row">
+          <label class="filter-label" for="f-date">Assessment date</label>
+          <div class="filter-group"><input class="date-input" type="date" id="f-date"></div>
+        </div>
+        <div class="profile-foot">
+          <p class="scope-count" id="scope-count" role="status" aria-live="polite"></p>
+          <label class="toggle"><input type="checkbox" id="f-shownon"> Show non-applicable controls too</label>
+        </div>
+        <p class="scope-note" id="scope-note" hidden></p>
+      </div>
+    </section>
+
+    <section class="section" id="summary" aria-labelledby="summary-h">
+      <div class="section-head">
+        <h2 id="summary-h">Readiness Summary</h2>
+        <p class="section-aside">Plain counts. Nothing is weighted or scored.</p>
+      </div>
+      <div class="kpi-grid" id="kpis"></div>
+      <div class="card card-flush">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Domain readiness breakdown">
+          <table class="data-table domain-table">
+            <caption>Domain readiness breakdown. Counts cover controls in scope for your profile; “N/A” means you marked an in-scope control as not applicable.</caption>
+            <thead><tr>
+              <th scope="col">Domain</th>
+              <th scope="col" class="num">In place</th>
+              <th scope="col" class="num">In progress</th>
+              <th scope="col" class="num">Gap</th>
+              <th scope="col" class="num">Unassessed</th>
+              <th scope="col" class="num">N/A</th>
+              <th scope="col" class="bar-col">Progress</th>
+              <th scope="col">Status</th>
+            </tr></thead>
+            <tbody id="domain-rows"></tbody>
+          </table>
+        </div>
+      </div>
+      <ul class="legend" aria-label="Progress bar legend">
+        <li><span class="sw sw-place"></span>In place</li>
+        <li><span class="sw sw-progress"></span>In progress</li>
+        <li><span class="sw sw-gap"></span>Gap</li>
+        <li><span class="sw sw-na"></span>N/A</li>
+        <li><span class="sw sw-un"></span>Unassessed</li>
+      </ul>
+      <p class="table-note">Status rules: <strong>Ready</strong> when every in-scope control not marked N/A is In place. <strong>Blocked by gaps</strong> when at least one is a Gap. <strong>In progress</strong> when work has started but is not complete. <strong>Not started</strong> when nothing has been assessed.</p>
+    </section>
+
+    <section class="section" id="plan" aria-labelledby="plan-h">
+      <div class="section-head">
+        <h2 id="plan-h">Gap Action Plan</h2>
+        <p class="section-aside" id="plan-count"></p>
+      </div>
+      <div id="plan-list"></div>
+    </section>
+
+    <section class="section" id="domains" aria-labelledby="domains-h">
+      <div class="section-head">
+        <h2 id="domains-h">6 Readiness Domains</h2>
+        <p class="section-aside">Mark each control. Notes save on this device and print when filled in.</p>
+      </div>
+      <nav class="domain-nav" aria-label="Domains" id="domain-nav"></nav>
+      <div id="domain-list"></div>
+    </section>
+  </main>
+
+  <footer class="source-footer" id="sources">
+    <h2>Sources and methodology</h2>
+    <p><strong>How scope works.</strong> Each control carries three tags: organisation types, jurisdictions and use cases. A control is in scope when your organisation type is listed, at least one of your jurisdictions is listed, and your use case is listed. “All” means the control is not limited on that tag. Nothing is scored, weighted or ranked; every figure on this page is a count you can trace back to individual controls.</p>
+    <p><strong>What a status means.</strong> In place: the control operates today and you could evidence it. In progress: work is under way but the control is not yet operating. Gap: no control exists. N/A: the control is in scope by profile, but you have judged it does not apply, ideally with a note explaining why.</p>
+    <p><strong>Sources.</strong> Every regulatory fact and date comes from the public sources below, retrieved on 21 Dec 2026. Those published by a regulator or standard-setter are marked “Official”; the rest are secondary guides, press or professional-services commentary. The MAS stablecoin framework is still at consultation stage, so check final legislation before relying on it.</p>
+    <div id="source-groups"></div>
+    <p class="storage-note">Your assessment is stored only in this browser’s local storage and is never sent anywhere. Export JSON to keep or share a copy.</p>
+    <p class="disclaimer">Public information only. Not legal, regulatory, accounting, tax or investment advice.</p>
+  </footer>
+</div>
+<noscript><p class="page-shell">This checklist needs JavaScript to show the controls and summary.</p></noscript>
+<script src="./app.js"></script>
+</body>
+</html>
