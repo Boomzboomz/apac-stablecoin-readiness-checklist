@@ -2,7 +2,7 @@
    External Engine: shared browser utilities
    Dependency-free, no build step, no network calls. Exposes window.SuiteUtils.
 
-   Use:  <script src="../../shared/suite-utils.js"></script>
+   Use:  <script src="./suite-utils.js"></script>
    Styles for the toast, badges and print header live in shared/tokens.css.
 
    Sections

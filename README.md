@@ -14,23 +14,32 @@ Every control carries four tags. It is in scope only when it passes all four:
 | --- | --- |
 | Organisation / Role | Corporate Treasury · Bank / FI Product Lead · PSP / Fintech · Compliance / Legal |
 | Counterparty Role | End-User / Treasury · Distributor / PSP · Issuer / Custodian |
-| Jurisdictions (one or more) | MAS Singapore · HKMA Hong Kong · Japan FSA · UAE CBUAE / VARA / ADGM · US Cross-Border |
+| Jurisdictions (one or more) | MAS Singapore · HKMA Hong Kong · Japan FSA · UAE CBUAE / VARA / ADGM (DIFC not covered) · US Cross-Border |
 | Use case | Cross-Border B2B Settlement · Treasury Cash & Tokenised MMF Yield · Client Stablecoin Offering |
 
-- **Counterparty role.** Each control lists the roles it applies to (`cp`: `end-user`, `distributor`, `issuer`). Issuer-only licensing, reserve and attestation controls drop out for End-User / Treasury and Distributor / PSP. The profile card says how many were filtered out, for example "8 controls filtered out … (8 issuer-only licensing, reserve and attestation controls)". The toggle **Inspect controls filtered out by counterparty role** shows them greyed out and uncounted.
+- **Counterparty role.** Each control lists the roles it applies to (`cp`: `end-user`, `distributor`, `issuer`). Issuer-only licensing, reserve and attestation controls drop out for End-User / Treasury and Distributor / PSP. The profile card says how many were filtered out, for example "11 controls filtered out … (10 issuer-only licensing, reserve and attestation controls)" for the sample profile. The toggle **Inspect controls filtered out by counterparty role** shows them greyed out and uncounted.
 - **Compliance / Legal** reviews across functions, so it is never filtered out on organisation type alone.
 - Every control card explains in plain language why it is or is not in scope.
 
-### 37 controls in 6 domains
+### 41 controls in 6 domains (25 Mandatory, 16 Recommended)
 
-1. Regulatory Licensing & Jurisdiction Scope (REG-01 to REG-10)
-2. Reserve Quality, Issuer Due Diligence & Custody (RES-01 to RES-09)
+1. Regulatory Licensing & Jurisdiction Scope (REG-01 to REG-12)
+2. Reserve Quality, Issuer Due Diligence & Custody (RES-01 to RES-11)
 3. Payment Rails, On/Off-Ramps & FX Liquidity (RAIL-01 to RAIL-04)
 4. Compliance, AML/CFT, Sanctions & FATF Travel Rule (AML-01 to AML-05)
 5. Accounting, Tax, Treasury Controls & Audit Trail (ACC-01 to ACC-04)
 6. Technology, Key Management, Ops Resilience & Incident Response (TECH-01 to TECH-05)
 
-REG-06 to REG-10 and RES-06 to RES-09 are issuer-side controls, all drawn from facts in the verified source register: the HKMA licence, the GENIUS Act licence, reserves, attestations and par redemption, Japan's issuer routes, the UAE regulator split, and the MAS-SCS proposal.
+REG-06 to REG-10 and RES-06 to RES-11 are issuer-side controls, all drawn from facts in the verified source register: the HKMA licence, the GENIUS Act licence, reserves, attestations and par redemption, Japan's issuer routes, the UAE regulator split, and the MAS-SCS proposal. REG-11 applies to issuers and distributors.
+
+### Scope notes (changed 21 Dec 2026 after independent review)
+
+- **FATF Travel Rule (AML-01)** now applies to MAS, HKMA, Japan FSA and UAE profiles, not Singapore only. It is phrased neutrally: check local FATF Travel Rule obligations for virtual-asset / stablecoin transfers under the applicable regime; regime-specific thresholds and implementation rules are not stated in the cited sources and must be confirmed with local counsel.
+- **Sanctions screening (AML-03)** now also applies to the Treasury Cash & Tokenised MMF Yield use case, so treasurers holding or receiving tokens get mandatory wallet and counterparty screening.
+- **UAE.** REG-01, REG-05 and REG-09 now include the CBUAE's registration of foreign-currency payment token issuers for UAE payments, alongside VARA and ADGM (research-sources.md, UAE section). New Recommended control **REG-12** asks holders and distributors to check that registration before paying onshore in a foreign-currency token. Whether the duty falls on payers is not stated in cited sources.
+- **DIFC.** The jurisdiction label and REG-01 / REG-09 / REG-12 say: "DIFC / DFSA not covered in cited sources; confirm separately with DFSA counsel."
+- **US GENIUS Act.** REG-04 no longer says US payment stablecoins "must come from" a licensed issuer from 18 Jan 2027. It now asks you to check counterparties and tokens against the Permitted Payment Stablecoin Issuer (PPSI) perimeter (issuer licence effective 18 Jan 2027, as reported by secondary sources) and states that timing for intermediaries and distributors is not stated in cited sources. New Recommended control **REG-11** covers GENIUS Act foreign-issuer comparability for APAC issuers and distributors serving US counterparties, marked unverified until sourced.
+- **MAS side of reserves and redemption.** RES-06 and RES-08 are now US-only and Mandatory. Their Singapore equivalents are the new Recommended controls **RES-10** (reserve segregation) and **RES-11** (par redemption), because MAS-SCS is still at Consultation Paper P015-2026 stage. Saved RES-06 / RES-08 statuses for a Singapore-only profile now show as out of scope; re-mark RES-10 / RES-11.
 
 ### Mandatory vs Recommended
 
@@ -71,6 +80,9 @@ Every entry shows its owner, function, target quarter and last status change.
   The detail starts on page 2. The header also refreshes on `beforeprint`, so Ctrl/Cmd+P works as well as the button.
 - **Export CSV Action Plan** (`SuiteUtils.downloadCsv()`) exports every in-scope control. Columns: Control ID, Pillar, Control, Requirement Level, Counterparty Scope, Status, Blocker Flag, Owner, Accountable Function, Target Quarter, Rationale/Notes, Last Updated, Source. Cells that could run as spreadsheet formulas are neutralised.
 - **Copy share link** (`SuiteUtils.copyShareLink()`) puts the filters in readable query parameters (`org`, `cp`, `juris`, `use`, `date`) and the assessment in one compact `state` parameter. On page load, `SuiteUtils.decodeUrlState()` restores it. If the assessment is too large for a link, notes are left out first, then timestamps, then the whole assessment, and a toast says what was dropped. A shared link opens in view mode and does not overwrite what this browser has saved. **Save this assessment to this browser** adopts it.
+- **Share links carry what you typed.** Owner names, notes and N/A rationales go into the link. A note under the toolbar and in the storage note says so, and a reminder toast appears after copying a link that carries assessment data. Links can end up in chat previews, proxy logs and browser history.
+- **Content-Security-Policy.** `index.html` sets `default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:` (`img-src data:` keeps the inline SVG favicon working). The page makes no network calls.
+- **Export JSON** revokes its download object URL after 1000 ms, matching the shared helper.
 - **Freshness.** Each source has a verification date. `SuiteUtils.formatVerifiedPill()` and `formatFreshnessBadge()` compare it with today's date when the page opens and show "Verify freshness" once it is more than 30 days old. GENIUS Act controls show a live countdown to 18 Jan 2027 using `SuiteUtils.formatCountdown()`. None of this is hardcoded.
 
 ### Other
@@ -83,6 +95,7 @@ Every entry shows its owner, function, target quarter and last status change.
 
 - Regulatory facts in control text come only from the suite's verified register (`research-sources.md`).
 - Six sources carried over from v1 are **not** in that register: MAS PSN02, MAS TRM Guidelines, MAS Notice FSM-N30, the HKMA AML/CFT page, Deloitte on FASB, and KPMG on IFRS. Each is labelled "Outside verified register". Controls link to them for further reading but no longer state their detailed content as fact.
+- Where the cited sources are silent on a regulatory point (Travel Rule thresholds by regime, GENIUS Act intermediary timing, foreign-issuer comparability, the DIFC regime, payer-side CBUAE duties), the control says "Not stated in cited sources" or "not covered in cited sources".
 - Where the register gives no publication date or licence number, the page shows "Not publicly disclosed …". This applies to the HKMA licence numbers for Anchorpoint Financial Limited and HSBC, and to the publication dates of the MAS TRM Guidelines, MAS Notice FSM-N30, the FDIC memo and the PayNow guide.
 
 ## Run locally

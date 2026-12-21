@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:">
 <title>Institutional Stablecoin Readiness Checklist</title>
 <meta name="description" content="A stablecoin readiness checklist with Mandatory and Recommended controls for APAC corporate treasurers, distributors, issuers and compliance teams adopting stablecoins across Singapore, Hong Kong, Japan, the UAE and the US. As of 21 Dec 2026.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%230F6B66'/%3E%3Cpath d='M4 8.5l2.5 2.5L12 5' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
@@ -25,12 +26,13 @@
     <div class="toolbar" role="toolbar" aria-label="Assessment actions">
       <button type="button" class="btn btn-primary" id="btn-print">Export A4 PDF / Print</button>
       <button type="button" class="btn" id="btn-csv">Export CSV Action Plan</button>
-      <button type="button" class="btn" id="btn-share">Copy share link</button>
+      <button type="button" class="btn" id="btn-share" aria-describedby="share-note" title="The link carries the owner names, notes and N/A rationales you have entered">Copy share link</button>
       <button type="button" class="btn" id="btn-sample">Load sample assessment</button>
       <button type="button" class="btn" id="btn-export">Export JSON</button>
       <button type="button" class="btn" id="btn-import">Import JSON</button>
       <input type="file" id="file-import" accept="application/json,.json" hidden>
       <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
+      <p class="share-note" id="share-note">Share links carry the owner names, notes and N/A rationales you have entered, not just your filters. Links can end up in chat previews, logs and browser history, so remove anything sensitive before sharing.</p>
     </div>
 
     <nav class="page-nav" aria-label="On this page">
@@ -144,9 +146,9 @@
     <p><strong>How scope works.</strong> Each control carries four tags: organisation / role, counterparty role, jurisdictions and use cases. A control is in scope only when it passes all four as pass/fail filters: your organisation / role is listed, your counterparty role is listed, at least one of your jurisdictions is listed, and your use case is listed. “All” means the control is not limited on that tag. Compliance / Legal is never filtered out on organisation alone, because it reviews across functions. Issuer-only controls (licences, reserves, attestations) drop out for End-User / Treasury and Distributor / PSP; the profile card says how many, and you can inspect them. Nothing is scored, weighted or ranked; every figure on this page is a count you can trace back to individual controls.</p>
     <p><strong>Mandatory or Recommended.</strong> Mandatory means this checklist treats the control as a go-live gate for the roles it applies to. Either a cited rule requires it, or the use case cannot safely operate without it. Each control’s basis line says which. Recommended means good practice, a proposal not yet in force, or a choice the sources leave to you. A Mandatory control counts as an open <strong>Blocker</strong> while it is unassessed, a Gap, or N/A without a written rationale.</p>
     <p><strong>What a status means.</strong> In place: the control operates today and you could evidence it. In progress: work is under way but the control is not yet operating. Gap: no control exists. N/A: the control is in scope by profile, but you have judged it does not apply. A Mandatory control marked N/A needs a written rationale. Each status change records a timestamp on this device.</p>
-    <p><strong>Sources.</strong> Every regulatory fact and date comes from the public sources below, verified on 21 Dec 2026. The freshness badges compare that date with today’s date when you open the page, and flag sources older than 30 days. Sources published by a regulator or standard-setter are marked “Official”; the rest are secondary guides, press or professional-services commentary. Sources marked “Outside verified register” are not yet in the suite’s verified source register. Controls link to them for further reading but do not rely on them for regulatory facts. Where a source register gives no publication date or licence number, the page says “Not publicly disclosed”. The MAS stablecoin framework is still at consultation stage, so check final legislation before relying on it.</p>
+    <p><strong>Sources.</strong> Every regulatory fact and date comes from the public sources below, verified on 21 Dec 2026. The freshness badges compare that date with today’s date when you open the page, and flag sources older than 30 days. Sources published by a regulator or standard-setter are marked “Official”; the rest are secondary guides, press or professional-services commentary. Sources marked “Outside verified register” are not yet in the suite’s verified source register. Controls link to them for further reading but do not rely on them for regulatory facts. Where a source register gives no publication date or licence number, the page says “Not publicly disclosed”. The MAS stablecoin framework is still at consultation stage, so check final legislation before relying on it; MAS-side reserve and redemption controls (RES-10, RES-11) are therefore Recommended. Where the cited sources are silent the page says “Not stated in cited sources”: this covers regime-specific FATF Travel Rule thresholds and implementation, GENIUS Act timing for intermediaries and distributors, GENIUS Act foreign-issuer comparability, and the DIFC (DFSA) regime, which you should confirm separately with counsel.</p>
     <div id="source-groups"></div>
-    <p class="storage-note">Your assessment is stored only in this browser’s local storage and is never sent anywhere. “Copy share link” puts your filters and assessment in the link itself, so anyone you send it to can open it in their own browser. Export JSON to keep a full copy.</p>
+    <p class="storage-note">Your assessment is stored only in this browser’s local storage and is never sent anywhere. “Copy share link” puts your filters and assessment in the link itself, including any owner names, notes and N/A rationales you have entered, so anyone you send it to can open it in their own browser. Links can end up in chat previews, proxy logs and browser history; remove anything sensitive before sharing. Export JSON to keep a full copy.</p>
     <p class="disclaimer">Public information only. Not legal, regulatory, accounting, tax or investment advice.</p>
   </footer>
 </div>

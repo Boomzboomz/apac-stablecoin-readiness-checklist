@@ -31,7 +31,7 @@
     { id: "mas", label: "MAS Singapore" },
     { id: "hkma", label: "HKMA Hong Kong" },
     { id: "jfsa", label: "Japan FSA" },
-    { id: "uae", label: "UAE CBUAE / VARA / ADGM" },
+    { id: "uae", label: "UAE CBUAE / VARA / ADGM (DIFC not covered)" },
     { id: "us", label: "US Cross-Border" }
   ];
   var USES = [
@@ -197,9 +197,13 @@
   var CONTROLS = [
     /* Domain 1 */
     { id: "REG-01", domain: "reg", title: "Token regime map for every jurisdiction in scope",
-      why: "The same token can sit under different rules in each market: in Singapore a non-MAS-regulated stablecoin remains a digital payment token, and in the UAE AED-pegged tokens fall only under the CBUAE while non-AED tokens sit with VARA or ADGM. A written map stops teams treating a token as regulated where it is not.",
+      why: "The same token can sit under different rules in each market: in Singapore a non-MAS-regulated stablecoin remains a digital payment token, and in the UAE AED-pegged payment token issuance is reserved to the CBUAE, the CBUAE also registers foreign-currency payment token issuers for UAE payments, and non-AED fiat-referenced tokens otherwise fall under VARA in Dubai (excluding the DIFC) or the FSRA in ADGM. DIFC / DFSA is not covered in the cited sources; confirm separately with DFSA counsel. A written map stops teams treating a token as regulated where it is not.",
       applies: { orgs: null, juris: null, uses: null }, cp: ALL_CP, level: "M",
       basis: "Go-live gate: every other control depends on knowing which regime covers each token.",
+      facts: [
+        { label: "UAE onshore payments in a foreign-currency token", value: "CBUAE registers foreign-currency payment token issuers for UAE payments; check the issuer’s CBUAE registration as well as any VARA or ADGM status" },
+        { label: "DIFC (DFSA)", value: "DIFC / DFSA not covered in cited sources; confirm separately with DFSA counsel" }
+      ],
       cites: ["mas-p015", "uae"] },
     { id: "REG-02", domain: "reg", title: "Hong Kong issuer licence checked against the HKMA register",
       why: "Since 1 Aug 2025 issuing a fiat-referenced stablecoin in Hong Kong, or an HKD-referenced one anywhere, needs an HKMA licence. The first two licences were granted on 10 Apr 2026 and the HKMA has said the total will stay very limited, so check every HKD token’s issuer against the register rather than assuming.",
@@ -215,13 +219,13 @@
       applies: { orgs: null, juris: ["mas"], uses: null }, cp: ALL_CP, level: "R",
       basis: "Proposal only: P015-2026 was still at consultation when the sources were verified.",
       cites: ["mas-p015"] },
-    { id: "REG-04", domain: "reg", title: "US counterparties and tokens checked against the GENIUS Act perimeter",
-      why: "From 18 Jan 2027, when the GENIUS Act takes effect, payment stablecoins in the US must come from a federally or qualified-state licensed issuer. Tokens used with US counterparties need checking against that perimeter before the date, not after.",
+    { id: "REG-04", domain: "reg", title: "US counterparties and tokens checked against the GENIUS Act PPSI perimeter",
+      why: "Check counterparties and tokens against the GENIUS Act Permitted Payment Stablecoin Issuer (PPSI) perimeter (issuer licence effective date 18 Jan 2027, reported by secondary sources). Timing for intermediaries/distributors is not stated in cited sources; confirm with US counsel.",
       applies: { orgs: null, juris: ["us"], uses: null }, cp: HOLDERS, level: "M", effective: "2027-01-18",
-      basis: "Cited rule: the GENIUS Act (Public Law 119-27) takes effect on 18 Jan 2027.",
+      basis: "Cited date: the GENIUS Act (Public Law 119-27) issuer licence requirement takes effect on 18 Jan 2027. Timing for intermediaries/distributors: not stated in cited sources.",
       cites: ["us-regwatch", "us-fdic"] },
     { id: "REG-05", domain: "reg", title: "Own licensing perimeter assessed for the client offering",
-      why: "Offering stablecoins to clients can bring your own firm inside a licensing regime. Japan allows issuance only through banks, trust companies or fund transfer service providers, and the UAE splits AED and non-AED tokens across three regulators.",
+      why: "Offering stablecoins to clients can bring your own firm inside a licensing regime. Japan allows issuance only through banks, trust companies or fund transfer service providers, and the UAE splits AED and non-AED tokens across three regulators (CBUAE, VARA and ADGM), with the CBUAE also registering foreign-currency payment token issuers for UAE payments. DIFC / DFSA is not covered in the cited sources.",
       applies: { orgs: ["fi", "psp", "cl"], juris: null, uses: ["co"] }, cp: PROVIDERS, level: "M",
       basis: "Cited rule: Japan and the UAE restrict who may issue, by route and by reference currency.",
       cites: ["jp-routes", "uae"] },
@@ -244,15 +248,32 @@
       basis: "Cited rule: the amended Payment Services Act limits issuance to three routes.",
       cites: ["jp-routes"] },
     { id: "REG-09", domain: "reg", title: "UAE issuance placed with the right regulator for the reference currency",
-      why: "AED-pegged payment token issuance is reserved to the CBUAE under its Payment Token Services Regulation. Tokens referenced to other currencies fall under VARA in Dubai (outside the DIFC) or under the FSRA in ADGM.",
+      why: "AED-pegged payment token issuance is reserved to the CBUAE under its Payment Token Services Regulation. Tokens referenced to other currencies fall under VARA in Dubai (outside the DIFC) or under the FSRA in ADGM, and a foreign-currency payment token used for UAE payments also needs its issuer registered with the CBUAE. DIFC / DFSA is not covered in the cited sources; confirm separately with DFSA counsel.",
       applies: { orgs: null, juris: ["uae"], uses: null }, cp: ISSUER, level: "M",
       basis: "Cited rule: all three UAE regimes were in force when the sources were verified.",
+      facts: [
+        { label: "AED-pegged payment tokens", value: "CBUAE only (Payment Token Services Regulation), issued by UAE licensees" },
+        { label: "Foreign-currency payment tokens used for UAE payments", value: "Issuer registration with the CBUAE" },
+        { label: "Non-AED fiat-referenced tokens in Dubai (excluding DIFC)", value: "VARA FRVA rules" },
+        { label: "Non-AED fiat-referenced tokens in ADGM", value: "FSRA FRT framework" },
+        { label: "DIFC (DFSA)", value: "DIFC / DFSA not covered in cited sources; confirm separately with DFSA counsel" }
+      ],
       cites: ["uae"] },
     { id: "REG-10", domain: "reg", title: "MAS-regulated stablecoin licensing plan tracked against P015-2026",
       why: "P015-2026 proposes that only licensed issuers may label tokens ‘MAS-regulated stablecoins’, covering SGD or G10-pegged single-currency stablecoins issued in Singapore. It was published for consultation on 1 Sep 2026, so plan against it and recheck before relying on it.",
       applies: { orgs: null, juris: ["mas"], uses: null }, cp: ISSUER, level: "R",
       basis: "Proposal only: P015-2026 was still at consultation when the sources were verified.",
       cites: ["mas-p015"] },
+    { id: "REG-11", domain: "reg", title: "GENIUS Act foreign-issuer comparability assessed before serving US counterparties",
+      why: "APAC issuers, and distributors offering their tokens, that serve US counterparties should assess how a non-US issuer’s home regime is treated under the GENIUS Act. Unverified: foreign-issuer comparability is not detailed in cited sources. Confirm the route, criteria and timing with US counsel before relying on it.",
+      applies: { orgs: null, juris: ["us"], uses: null }, cp: PROVIDERS, level: "R",
+      basis: "Unverified: foreign-issuer comparability is not detailed in cited sources; Recommended until sourced.",
+      cites: ["us-regwatch", "us-fdic"] },
+    { id: "REG-12", domain: "reg", title: "CBUAE registration checked for foreign-currency tokens used in UAE payments",
+      why: "The CBUAE is the authority for registering foreign-currency payment token issuers for UAE payments, alongside VARA (Dubai, excluding the DIFC) and the FSRA (ADGM). Before paying onshore in the UAE with a USD or other foreign-currency token, check the issuer’s CBUAE registration as well as its VARA or ADGM status. Whether the duty also falls on payers is not stated in cited sources. DIFC / DFSA is not covered in the cited sources; confirm separately with DFSA counsel.",
+      applies: { orgs: null, juris: ["uae"], uses: null }, cp: HOLDERS, level: "R",
+      basis: "Cited regime: CBUAE registration of foreign-currency payment token issuers for UAE payments. Obligations on payers and distributors: not stated in cited sources.",
+      cites: ["uae"] },
 
     /* Domain 2 */
     { id: "RES-01", domain: "res", title: "Reserve composition and segregation reviewed against 1:1 high-quality liquid assets",
@@ -280,23 +301,33 @@
       applies: { orgs: null, juris: null, uses: ["ty", "co"] }, cp: ALL_CP, level: "R",
       basis: "Good practice: keeps products clear of the GENIUS Act yield restriction.",
       cites: ["us-regwatch"] },
-    { id: "RES-06", domain: "res", title: "Reserves held 1:1 in eligible high-quality liquid assets and segregated",
-      why: "The GENIUS Act requires 1:1 backing in cash, short-dated US Treasuries, overnight repo and qualifying Treasury money market funds. The MAS proposal requires reserve assets to be segregated.",
-      applies: { orgs: null, juris: ["us", "mas"], uses: null }, cp: ISSUER, level: "M",
-      basis: "Cited rule: GENIUS Act reserve requirement (US); the MAS requirement is still a proposal.",
-      cites: ["us-regwatch", "mas-p015"] },
+    { id: "RES-06", domain: "res", title: "Reserves held 1:1 in eligible high-quality liquid assets (US)",
+      why: "The GENIUS Act requires 1:1 backing in cash, short-dated US Treasuries, overnight repo and qualifying Treasury money market funds. The Singapore side is RES-10, which is Recommended because the MAS framework is still a proposal.",
+      applies: { orgs: null, juris: ["us"], uses: null }, cp: ISSUER, level: "M",
+      basis: "Cited rule: GENIUS Act reserve requirement (US).",
+      cites: ["us-regwatch"] },
     { id: "RES-07", domain: "res", title: "Monthly reserve attestations produced and published",
       why: "The GENIUS Act requires payment stablecoin issuers to publish monthly reserve attestations. Name an owner and set a monthly publication calendar before launch.",
       applies: { orgs: null, juris: ["us"], uses: null }, cp: ISSUER, level: "M", effective: "2027-01-18",
       basis: "Cited rule: GENIUS Act monthly attestation requirement.",
       cites: ["us-regwatch"] },
-    { id: "RES-08", domain: "res", title: "Redemption at par operated for holders, with timing and minimums published",
-      why: "Redemption at par is a core requirement of the GENIUS Act and of the MAS proposal. Holders need a documented process that works under stress, not only in normal markets.",
-      applies: { orgs: null, juris: ["us", "mas"], uses: null }, cp: ISSUER, level: "M",
-      basis: "Cited rule: GENIUS Act par redemption (US); the MAS requirement is still a proposal.",
-      cites: ["us-regwatch", "mas-p015"] },
+    { id: "RES-08", domain: "res", title: "Redemption at par operated for holders, with timing and minimums published (US)",
+      why: "Redemption at par is a core requirement of the GENIUS Act. Holders need a documented process that works under stress, not only in normal markets. The Singapore side is RES-11, which is Recommended because the MAS framework is still a proposal.",
+      applies: { orgs: null, juris: ["us"], uses: null }, cp: ISSUER, level: "M",
+      basis: "Cited rule: GENIUS Act par redemption (US).",
+      cites: ["us-regwatch"] },
     { id: "RES-09", domain: "res", title: "Prudential capital and disclosure plan prepared against the MAS proposal",
       why: "P015-2026 proposes prudential capital and disclosure rules for MAS-regulated stablecoin issuers. It was still a consultation when the sources were verified, so build the plan now and confirm the final requirements once the law is amended.",
+      applies: { orgs: null, juris: ["mas"], uses: null }, cp: ISSUER, level: "R",
+      basis: "Proposal only: P015-2026 was still at consultation when the sources were verified.",
+      cites: ["mas-p015"] },
+    { id: "RES-10", domain: "res", title: "Reserve segregation planned against the MAS proposal (Singapore)",
+      why: "Consultation Paper P015-2026 proposes reserve asset segregation for MAS-regulated stablecoin issuers. It was still at consultation when the sources were verified, so plan segregation now and confirm the final requirement once the PS Act is amended.",
+      applies: { orgs: null, juris: ["mas"], uses: null }, cp: ISSUER, level: "R",
+      basis: "Proposal only: P015-2026 was still at consultation when the sources were verified.",
+      cites: ["mas-p015"] },
+    { id: "RES-11", domain: "res", title: "Par redemption process planned against the MAS proposal (Singapore)",
+      why: "Consultation Paper P015-2026 proposes redemption at par for MAS-regulated stablecoins. It was still at consultation when the sources were verified, so design the redemption process now and confirm timing and minimums once the PS Act is amended.",
       applies: { orgs: null, juris: ["mas"], uses: null }, cp: ISSUER, level: "R",
       basis: "Proposal only: P015-2026 was still at consultation when the sources were verified.",
       cites: ["mas-p015"] },
@@ -324,19 +355,19 @@
       cites: ["paynow"] },
 
     /* Domain 4 */
-    { id: "AML-01", domain: "aml", title: "FATF Travel Rule data sent and received on digital payment token transfers",
-      why: "If originator and beneficiary data cannot travel with a transfer, counterparties may reject or hold it. For the exact obligations on digital payment token services in Singapore, read MAS’s PSN02 guidelines directly: they sit outside this suite’s verified source register.",
-      applies: { orgs: null, juris: ["mas"], uses: null }, cp: ALL_CP, level: "M",
-      basis: "Go-live gate: transfers without the required data may be rejected or held.",
-      cites: ["mas-psn02"] },
+    { id: "AML-01", domain: "aml", title: "FATF Travel Rule obligations checked for virtual-asset / stablecoin transfers in each regime",
+      why: "Check local FATF Travel Rule obligations for virtual-asset / stablecoin transfers under the applicable regime; specific threshold/implementation rules beyond cited sources must be confirmed with local counsel. If originator and beneficiary data cannot travel with a transfer, counterparties may reject or hold it. MAS’s PSN02 guidelines and the HKMA’s AML/CFT information for licensed stablecoin issuers are linked for further reading; both sit outside this suite’s verified source register. For Japan and the UAE, Travel Rule detail is not stated in cited sources.",
+      applies: { orgs: null, juris: ["mas", "hkma", "jfsa", "uae"], uses: null }, cp: ALL_CP, level: "M",
+      basis: "Go-live gate: transfers without the required data may be rejected or held. Regime-specific thresholds and implementation: not stated in cited sources.",
+      cites: ["mas-psn02", "hkma-aml"] },
     { id: "AML-02", domain: "aml", title: "Issuer AML/CFT controls mapped to the HKMA guideline for licensed stablecoin issuers",
       why: "The HKMA supervises licensed issuers under a supervision guideline and an AML guideline. Map your controls to the AML guideline line by line; its detailed text sits outside this suite’s verified source register, so read it directly.",
       applies: { orgs: null, juris: ["hkma"], uses: null }, cp: ISSUER, level: "M",
       basis: "Cited rule: licensed Hong Kong issuers are supervised against an HKMA AML guideline.",
       cites: ["hk-licences", "hkma-aml"] },
     { id: "AML-03", domain: "aml", title: "Counterparty and wallet address screening before every transfer",
-      why: "Stablecoin transfers settle quickly and cannot be recalled, so screening counterparties and wallet addresses before release is the only point where a tainted payment can still be stopped. MAS and HKMA guidance set the detail for regulated firms; read it directly.",
-      applies: { orgs: null, juris: null, uses: ["xb", "co"] }, cp: ALL_CP, level: "M",
+      why: "Stablecoin transfers settle quickly and cannot be recalled, so screening counterparties and wallet addresses before release is the only point where a tainted payment can still be stopped. This includes treasurers holding or receiving stablecoins or tokenised MMFs: screen the sending and receiving wallets and counterparties for sanctions exposure. MAS and HKMA guidance set the detail for regulated firms; read it directly.",
+      applies: { orgs: null, juris: null, uses: ["xb", "ty", "co"] }, cp: ALL_CP, level: "M",
       basis: "Go-live gate: the last point at which a tainted transfer can be stopped.",
       cites: ["mas-psn02", "hkma-aml"] },
     { id: "AML-04", domain: "aml", title: "Customer due diligence and risk rating for client stablecoin activity",
@@ -1255,7 +1286,11 @@
       obj = shareState(level);
     }
     SU.copyShareLink(obj, btn).then(function (ok) {
-      if (!ok || level === 0) return;
+      if (!ok) return;
+      if (level === 0) {
+        if (obj.a) setTimeout(function () { SU.showToast("Reminder: this link carries the owner names, notes and rationales you entered.", "warn"); }, 2700);
+        return;
+      }
       var msg = level === 1 ? "Link copied without notes, to keep it short enough to open."
         : level === 2 ? "Link copied without notes or timestamps, to keep it short enough to open."
         : "Link copied with filters only: the assessment is too large for a link. Use Export JSON instead.";
@@ -1299,7 +1334,7 @@
     a.download = "stablecoin-readiness-" + state.profile.date + ".json";
     document.body.appendChild(a);
     a.click();
-    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
     SU.showToast("Assessment exported as JSON.", "success");
   }
 
