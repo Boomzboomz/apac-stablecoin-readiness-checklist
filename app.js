@@ -473,8 +473,17 @@
   var state = blankState();
   // "" = normal (saved to localStorage); "sample" or "link" = viewing without saving
   var ephemeral = "";
-  // true while the last attempt to write localStorage failed (blocked, full, private mode)
+  // true while the last attempt to read or write localStorage failed (blocked, full, private mode)
   var storageFailed = false;
+  // What failed, so "try again" retries the right thing: "read" (could not read
+  // saved work at start-up), "exit" (could not read it when closing a shared /
+  // sample view), "save", "adopt" or "import".
+  var failedOp = "";
+  // true while the saved assessment could not be read. Ordinary saves are
+  // refused until it has been read, so unseen saved work is never overwritten.
+  var readFailed = false;
+  // Validated import waiting to be written after a storage failure in a shared view.
+  var pendingImport = null;
 
   function hasOwn(obj, key) { return Object.prototype.hasOwnProperty.call(obj, key); }
 
@@ -497,8 +506,16 @@
 
   function isValidDate(s) { return typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !!SU.parseIsoDate(s); }
 
+  // Exact UTC ISO timestamp as written by Date#toISOString. Calendar fields are
+  // checked directly, so impossible dates such as 30 Feb never roll over.
   function isValidStamp(s) {
-    return typeof s === "string" && s.length <= 40 && /^\d{4}-\d{2}-\d{2}T/.test(s) && !isNaN(new Date(s).getTime());
+    if (typeof s !== "string" || s.length > 40) return false;
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d{1,3})?Z$/.exec(s);
+    if (!m) return false;
+    var y = +m[1], mo = +m[2] - 1, d = +m[3];
+    if (+m[4] > 23 || +m[5] > 59 || +m[6] > 59) return false;
+    var t = new Date(Date.UTC(y, mo, d));
+    return t.getUTCFullYear() === y && t.getUTCMonth() === mo && t.getUTCDate() === d;
   }
 
   function hasId(list, id) { return typeof id === "string" && list.some(function (o) { return o.id === id; }); }
@@ -509,6 +526,8 @@
   }
 
   function str(v, max) { return typeof v === "string" ? v.slice(0, max) : ""; }
+
+  var MAX_LEN = { note: 2000, rationale: 500, owner: 120 };
 
   function emptyItem() {
     return { status: "", note: "", rationale: "", owner: "", func: "", quarter: "", updated: "" };
@@ -522,9 +541,9 @@
     it = isPlainObj(it) ? it : {};
     var out = emptyItem();
     out.status = isStatusId(it.status) ? it.status : "";
-    out.note = str(it.note, 2000);
-    out.rationale = str(it.rationale, 500);
-    out.owner = str(it.owner, 120);
+    out.note = str(it.note, MAX_LEN.note);
+    out.rationale = str(it.rationale, MAX_LEN.rationale);
+    out.owner = str(it.owner, MAX_LEN.owner);
     out.func = FUNCS.indexOf(it.func) !== -1 ? it.func : "";
     out.quarter = QUARTERS.indexOf(it.quarter) !== -1 ? it.quarter : "";
     out.updated = isValidStamp(it.updated) ? it.updated : "";
@@ -557,36 +576,48 @@
      version 2 (current) or version 1 (legacy: no counterparty role, items carry
      status and note only). Returns { state } or { error }. */
   var IMPORT_VERSIONS = { 1: ["status", "note"], 2: ["status", "note", "rationale", "owner", "func", "quarter", "updated"] };
+  // What a v1 file could legitimately contain: three organisations, no
+  // counterparty role and the original 28 controls.
+  var V1_ORGS = ["ct", "fi", "psp"];
+  var V1_CONTROLS = ["REG-01", "REG-02", "REG-03", "REG-04", "REG-05", "RES-01", "RES-02", "RES-03", "RES-04", "RES-05",
+    "RAIL-01", "RAIL-02", "RAIL-03", "RAIL-04", "AML-01", "AML-02", "AML-03", "AML-04", "AML-05",
+    "ACC-01", "ACC-02", "ACC-03", "ACC-04", "TECH-01", "TECH-02", "TECH-03", "TECH-04", "TECH-05"];
+  var PROFILE_FIELDS = { 1: ["org", "juris", "use", "date"], 2: ["org", "cp", "juris", "use", "date"] };
 
   function validateImport(raw) {
     function fail(msg) { return { error: msg }; }
     if (!isPlainObj(raw)) return fail("The file is not a JSON object.");
     if (raw.schema !== SCHEMA) return fail("The file is not a readiness checklist export.");
-    if (typeof raw.version !== "number" || !hasOwn(IMPORT_VERSIONS, raw.version)) {
-      return fail("Unsupported export version: " + String(raw.version).slice(0, 20) + ".");
-    }
+    // Strict equality only: never coerce an arbitrary value (it may be an object
+    // with a hostile toString) to build the error message.
+    if (raw.version !== 1 && raw.version !== 2) return fail("Unsupported or missing export version (expected 1 or 2).");
     var v = raw.version, p = raw.profile;
     if (!isPlainObj(p)) return fail("The profile is missing.");
-    if (!hasId(ORGS, p.org)) return fail("The profile has an unknown organisation / role.");
-    if (v >= 2 ? !hasId(CPS, p.cp) : (p.cp !== undefined && !hasId(CPS, p.cp))) return fail("The profile has an unknown counterparty role.");
+    var pKeys = Object.keys(p);
+    for (var q = 0; q < pKeys.length; q++) {
+      if (PROFILE_FIELDS[v].indexOf(pKeys[q]) === -1) return fail("Unexpected profile field for a version " + v + " export: " + pKeys[q].slice(0, 40) + ".");
+    }
+    if (!hasId(ORGS, p.org) || (v === 1 && V1_ORGS.indexOf(p.org) === -1)) return fail("The profile has an unknown organisation / role.");
+    if (v === 2 && !hasId(CPS, p.cp)) return fail("The profile has an unknown counterparty role.");
     if (!Array.isArray(p.juris) || !p.juris.length || pickIds(p.juris, JURIS).length !== p.juris.length) {
       return fail("The profile has missing, unknown or repeated jurisdictions.");
     }
     if (!hasId(USES, p.use)) return fail("The profile has an unknown use case.");
     if (!isValidDate(p.date)) return fail("The profile has an invalid assessment date.");
     if (raw.showNon !== undefined && typeof raw.showNon !== "boolean") return fail("showNon must be true or false.");
-    if (raw.showRoleOut !== undefined && typeof raw.showRoleOut !== "boolean") return fail("showRoleOut must be true or false.");
+    if (raw.showRoleOut !== undefined && (v === 1 || typeof raw.showRoleOut !== "boolean")) return fail("showRoleOut must be true or false, and is not part of a version 1 export.");
     if (!isPlainObj(raw.items)) return fail("The items list is missing.");
     var fields = IMPORT_VERSIONS[v], ids = Object.keys(raw.items);
     for (var i = 0; i < ids.length; i++) {
       var id = ids[i], it = raw.items[id];
-      if (!controlById(id)) return fail("Unknown control ID: " + id.slice(0, 40) + ".");
+      if (!controlById(id) || (v === 1 && V1_CONTROLS.indexOf(id) === -1)) return fail("Unknown control ID for a version " + v + " export: " + id.slice(0, 40) + ".");
       if (!isPlainObj(it)) return fail(id + ": entry must be an object.");
       var keys = Object.keys(it);
       for (var k = 0; k < keys.length; k++) {
         var f = keys[k], val = it[f];
         if (fields.indexOf(f) === -1) return fail(id + ": unexpected field " + f.slice(0, 40) + ".");
         if (typeof val !== "string") return fail(id + ": " + f + " must be text.");
+        if (hasOwn(MAX_LEN, f) && val.length > MAX_LEN[f]) return fail(id + ": " + f + " is longer than " + MAX_LEN[f] + " characters.");
       }
       if (it.status !== undefined && it.status !== "" && !isStatusId(it.status)) return fail(id + ": unknown status.");
       if (it.func !== undefined && it.func !== "" && FUNCS.indexOf(it.func) === -1) return fail(id + ": unknown accountable function.");
@@ -596,30 +627,67 @@
     return { state: sanitise(raw) };
   }
 
+  // Read the saved assessment without touching the current state.
+  // Returns { ok: false } when storage could not be read, otherwise
+  // { ok: true, exists, state }.
+  function readStorage() {
+    var raw;
+    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { return { ok: false }; }
+    var s;
+    try { s = raw ? sanitise(JSON.parse(raw)) : blankState(); } catch (e) { s = blankState(); }
+    return { ok: true, exists: !!raw, state: s };
+  }
+
+  function setStorageFailure(op) {
+    storageFailed = true;
+    failedOp = op;
+    renderStorageWarning();
+  }
+
+  function clearStorageFailure() {
+    storageFailed = false;
+    failedOp = "";
+    renderStorageWarning();
+  }
+
+  // Start-up load. Returns true when the saved assessment was read.
   function load() {
-    var raw = null;
-    try { raw = localStorage.getItem(STORAGE_KEY); } catch (e) { storageFailed = true; }
-    try { state = raw ? sanitise(JSON.parse(raw)) : blankState(); } catch (e) { state = blankState(); }
+    var r = readStorage();
+    if (!r.ok) {
+      state = blankState();
+      readFailed = true;
+      setStorageFailure("read");
+      return false;
+    }
+    state = r.state;
+    readFailed = false;
+    return true;
   }
 
   // Low-level write. Returns true only when the browser accepted the data.
-  function writeStorage(s) {
+  function writeStorage(s, op) {
     var ok = false;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); ok = true; } catch (e) { /* blocked or quota exceeded */ }
-    storageFailed = !ok;
-    renderStorageWarning();
+    if (ok) clearStorageFailure();
+    else setStorageFailure(op || "save");
     return ok;
   }
 
   // Persist the current assessment. Returns true when saved; false when
-  // viewing a sample / share link (nothing is written) or when storage failed.
+  // viewing a sample / share link (nothing is written), when the saved
+  // assessment has not been read yet (never overwrite unseen work), or when
+  // storage failed.
   function save() {
     if (ephemeral) return false;
+    if (readFailed) { setStorageFailure("read"); return false; }
     return writeStorage(state);
   }
 
+  // true when something is saved, or when storage cannot be read (unknown is
+  // treated as "there may be saved work", so callers always ask first).
   function hasSavedAssessment() {
-    try { return !!localStorage.getItem(STORAGE_KEY); } catch (e) { return false; }
+    var r = readStorage();
+    return !r.ok || r.exists;
   }
 
   function item(id) { return typeof id === "string" && hasOwn(state.items, id) ? state.items[id] : emptyItem(); }
@@ -974,7 +1042,13 @@
       recGaps.length + " Recommended gap" + (recGaps.length === 1 ? "" : "s") + " · " + active.length + " in active work";
 
     if (!blockers.length && !recGaps.length && !active.length) {
-      $("plan-list").innerHTML = '<div class="card empty-plan"><p>No open items. Every in-scope control is In place or N/A with a rationale.</p></div>';
+      // Same counts as the summary, cards and CSV, so this never contradicts them.
+      var cnt = countFor(CONTROLS), msg;
+      if (!cnt.total) msg = "No controls are in scope for this profile.";
+      else if (cnt.un) msg = "No Mandatory blockers, gaps or active work, but " + cnt.un + " in-scope control" +
+        (cnt.un === 1 ? " is" : "s are") + " still Unassessed.";
+      else msg = "No open items. Every in-scope control is In place or N/A, and every Mandatory N/A has a rationale.";
+      $("plan-list").innerHTML = '<div class="card empty-plan"><p>' + esc(msg) + "</p></div>";
       return;
     }
     var html = "";
@@ -1354,9 +1428,25 @@
     });
   }
 
+  // Opt-in consent to share out-of-scope entries is tied to the exact set of
+  // entries it was given for. It is withdrawn when the assessment is replaced
+  // (resetShareConsent) or when that set changes.
+  var shareOutSig = "";
+
+  function outOfScopeSig() { return outOfScopeEntries().join(","); }
+
+  function resetShareConsent() {
+    var box = $("f-share-out");
+    if (box) box.checked = false;
+    shareOutSig = "";
+  }
+
   function includeOutOfScope() {
     var box = $("f-share-out");
-    return !!(box && box.checked && outOfScopeEntries().length);
+    if (!box || !box.checked) return false;
+    var sig = outOfScopeSig();
+    if (!sig || sig !== shareOutSig) { resetShareConsent(); return false; }
+    return true;
   }
 
   function renderShareOption() {
@@ -1364,7 +1454,7 @@
     var wrap = $("share-out-wrap"), box = $("f-share-out");
     if (!wrap || !box) return;
     wrap.hidden = !n;
-    if (!n) box.checked = false;
+    if (!n || (box.checked && outOfScopeSig() !== shareOutSig)) resetShareConsent();
     $("share-out-label").textContent = "Also include " + n + " out-of-scope control" + (n === 1 ? "" : "s") +
       " with saved entries in the share link (their statuses, owners, notes and rationales become readable by anyone with the link)";
   }
@@ -1445,6 +1535,7 @@
     var hasWork = Object.keys(state.items).length > 0;
     if (hasWork && !ephemeral && !window.confirm("Replace your current assessment with the sample? Export JSON first if you want to keep it.")) return;
     state = sanitise(JSON.parse(JSON.stringify(SAMPLE)));
+    resetShareConsent();
     if (ephemeral) ephemeral = "sample"; // a shared view stays unsaved
     save();
     renderAll();
@@ -1486,17 +1577,29 @@
     var hasWork = hasSavedAssessment() || (!ephemeral && Object.keys(state.items).length > 0);
     if (hasWork && !window.confirm("Replace the assessment saved in this browser with the imported file (" + n + " assessed control" + (n === 1 ? "" : "s") + ")? " +
         "This cannot be undone. Export JSON first if you want to keep the current one.")) return false;
-    if (!writeStorage(res.state)) {
+    return commitImport(res.state);
+  }
+
+  // Write a confirmed import. In a shared / sample view the view (and URL) is
+  // kept until the write succeeds; the import is held so "try again" retries it.
+  function commitImport(next) {
+    var n = Object.keys(next.items).length;
+    readFailed = false; // the user has explicitly chosen to replace saved work
+    if (!writeStorage(next, ephemeral ? "import" : "save")) {
       if (ephemeral) {
-        SU.showToast("Import not applied: this browser could not save it (storage is blocked or full). Nothing was changed.", "error");
+        pendingImport = next;
+        SU.showToast("Import not applied: this browser could not save it (storage is blocked or full). The current view is unchanged.", "error");
         return false;
       }
-      state = res.state;
+      state = next;
+      resetShareConsent();
       renderAll();
       SU.showToast("Imported " + n + " assessed controls, but this browser could not save them. Export JSON to keep a copy.", "error");
       return false;
     }
-    state = res.state;
+    pendingImport = null;
+    state = next;
+    resetShareConsent();
     leaveEphemeral();
     renderAll();
     SU.showToast("Imported and saved " + n + " assessed controls.", "success");
@@ -1523,23 +1626,88 @@
   }
 
   // Close a sample / shared view and return to what this browser has saved.
+  // The shared / sample view and its URL are kept unless the saved assessment
+  // was actually read.
   function exitToSaved() {
+    var r = readStorage();
+    if (!r.ok) {
+      setStorageFailure("exit");
+      SU.showToast("Could not read the assessment saved in this browser (storage is blocked). Still showing this view; nothing was changed.", "error");
+      return false;
+    }
     leaveEphemeral();
-    load();
+    state = r.state;
+    readFailed = false;
+    pendingImport = null;
+    resetShareConsent();
+    clearStorageFailure();
     renderAll();
-    SU.showToast("Showing the assessment saved in this browser.", "info");
+    SU.showToast(r.exists ? "Showing the assessment saved in this browser." : "Nothing is saved in this browser yet: showing a blank assessment.", "info");
+    return true;
   }
 
   function adoptShared() {
     if (hasSavedAssessment() && !window.confirm("Replace the assessment saved in this browser with the one from this link? This cannot be undone.")) return;
     // Stay in shared mode, with the link still in the address bar, until the write succeeds.
-    if (!writeStorage(state)) {
+    if (!writeStorage(state, "adopt")) {
       SU.showToast("Not saved: this browser blocked storage or is full. The shared view is unchanged; use Export JSON to keep a copy.", "error");
       return;
     }
+    readFailed = false;
+    pendingImport = null;
+    resetShareConsent();
     leaveEphemeral();
     renderAll();
     SU.showToast("Assessment saved to this browser.", "success");
+  }
+
+  // Retry after the saved assessment could not be read at start-up. Saved work
+  // is only overwritten after it has been read and the user confirms.
+  function retryRead() {
+    var r = readStorage();
+    if (!r.ok) {
+      setStorageFailure("read");
+      SU.showToast("Still cannot read the assessment saved in this browser. Nothing was saved.", "error");
+      return false;
+    }
+    var keepScreen = !r.exists; // nothing saved: what is on screen can be saved safely
+    if (r.exists && Object.keys(state.items).length) {
+      if (!window.confirm("The assessment saved in this browser can be read again. Show it? Entries made on this page while it could not be read will be discarded (Export JSON first to keep them).")) {
+        if (!window.confirm("Overwrite the saved assessment with what is on this page instead? This cannot be undone.")) {
+          SU.showToast("Nothing was changed. Changes on this page are still not being saved.", "info");
+          return false;
+        }
+        keepScreen = true;
+      }
+    }
+    readFailed = false;
+    if (!keepScreen) {
+      state = r.state;
+      resetShareConsent();
+      clearStorageFailure();
+      renderAll();
+      SU.showToast("Showing the assessment saved in this browser.", "info");
+      return true;
+    }
+    var ok = writeStorage(state);
+    renderAll();
+    SU.showToast(ok ? "Assessment saved to this browser." : "Still not saved: storage is blocked or full.", ok ? "success" : "error");
+    return ok;
+  }
+
+  // "Try again" in the storage warning: retry whatever actually failed.
+  function retryStorage() {
+    if (failedOp === "read") return retryRead();
+    if (failedOp === "exit") return exitToSaved();
+    if (failedOp === "import" && pendingImport) return commitImport(pendingImport);
+    if (failedOp === "adopt" && ephemeral === "link") { adoptShared(); return !ephemeral; }
+    if (ephemeral) {
+      SU.showToast("This " + (ephemeral === "sample" ? "sample" : "shared") + " view is not saved. Close it to return to your saved assessment.", "info");
+      return false;
+    }
+    var ok = save();
+    SU.showToast(ok ? "Assessment saved to this browser." : "Still not saved: storage is blocked or full.", ok ? "success" : "error");
+    return ok;
   }
 
   function reset() {
@@ -1547,6 +1715,7 @@
       // Sample / shared view: clear what is on screen only. Saved data is never touched.
       if (!window.confirm("Clear this " + (ephemeral === "sample" ? "sample" : "shared") + " view? The assessment saved in this browser is not affected.")) return;
       state = blankState();
+      resetShareConsent();
       renderAll();
       SU.showToast("View cleared. Nothing saved in this browser was changed.", "info");
       return;
@@ -1556,21 +1725,39 @@
       ? "Permanently delete the assessment saved in this browser (every status, owner, rationale and note) and return to the default profile? Export JSON first if you want to keep it."
       : "Return to the default profile?")) return;
     state = blankState();
+    resetShareConsent();
     var ok = save();
     renderAll();
     SU.showToast(ok ? "Assessment reset." : "Reset on screen, but this browser could not save the change.", ok ? "info" : "error");
   }
+
+  var warningOp = null; // failure kind the warning text was last written for
 
   function renderStorageWarning() {
     var el = document.getElementById("storage-warning");
     if (!el) return;
     var show = storageFailed;
     el.hidden = !show;
-    if (show && !el.innerHTML) {
-      el.innerHTML = "<strong>Not saved.</strong> This browser is blocking storage or is out of space, so your changes on this page will be lost when you close or reload it. " +
-        '<button type="button" class="text-button" data-action="export-json">Export JSON</button> to keep a copy, or ' +
-        '<button type="button" class="text-button" data-action="retry-save">try saving again</button>.';
+    // Rewrite only when the kind of failure changes, so the alert is not
+    // re-announced (or focus lost) on every keystroke while saving fails.
+    if (!show || (warningOp === failedOp && el.innerHTML)) return;
+    warningOp = failedOp;
+    var exp = '<button type="button" class="text-button" data-action="export-json">Export JSON</button>';
+    var lead, retry;
+    if (failedOp === "read") {
+      lead = "<strong>Not saved.</strong> This browser is blocking storage, so the assessment saved here could not be read. Nothing on this page will be saved until it can be read, so your saved work is never overwritten. ";
+      retry = "try reading it again";
+    } else if (failedOp === "exit") {
+      lead = "<strong>Still in this view.</strong> The assessment saved in this browser could not be read (storage is blocked), so this view was kept and nothing was changed. ";
+      retry = "try opening it again";
+    } else if (failedOp === "import") {
+      lead = "<strong>Import not applied.</strong> This browser is blocking storage or is out of space, so the imported file could not be saved. ";
+      retry = "try saving the import again";
+    } else {
+      lead = "<strong>Not saved.</strong> This browser is blocking storage or is out of space, so your changes on this page will be lost when you close or reload it. ";
+      retry = "try saving again";
     }
+    el.innerHTML = lead + exp + ' to keep a copy, or <button type="button" class="text-button" data-action="retry-save">' + retry + "</button>.";
   }
 
   function bind() {
@@ -1587,12 +1774,11 @@
     $("btn-reset").addEventListener("click", reset);
     $("storage-warning").addEventListener("click", function (e) {
       if (e.target.closest('[data-action="export-json"]')) exportJson();
-      else if (e.target.closest('[data-action="retry-save"]')) {
-        if (ephemeral === "link") { adoptShared(); return; }
-        if (ephemeral) { SU.showToast("The sample view is never saved. Close it to return to your saved assessment.", "info"); return; }
-        var ok = save();
-        SU.showToast(ok ? "Assessment saved to this browser." : "Still not saved: storage is blocked or full.", ok ? "success" : "error");
-      }
+      else if (e.target.closest('[data-action="retry-save"]')) retryStorage();
+    });
+    $("f-share-out").addEventListener("change", function (e) {
+      // Consent covers exactly the out-of-scope entries present when it was given.
+      shareOutSig = e.target.checked ? outOfScopeSig() : "";
     });
     window.addEventListener("beforeprint", function () { renderExecSummary(); preparePrint(false); });
 
@@ -1730,6 +1916,8 @@
       reset: reset,
       adoptShared: adoptShared,
       exitToSaved: exitToSaved,
+      retryStorage: retryStorage,
+      isReadFailed: function () { return readFailed; },
       loadSample: loadSample,
       save: save,
       shareState: shareState,
