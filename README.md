@@ -79,8 +79,8 @@ Every entry shows its owner, function, target quarter and last status change.
 
   The detail starts on page 2. The header also refreshes on `beforeprint`, so Ctrl/Cmd+P works as well as the button.
 - **Export CSV Action Plan** (`SuiteUtils.downloadCsv()`) exports every in-scope control. Columns: Control ID, Pillar, Control, Requirement Level, Counterparty Scope, Status, Blocker Flag, Owner, Accountable Function, Target Quarter, Rationale/Notes, Last Updated, Source. Cells that could run as spreadsheet formulas are neutralised.
-- **Copy share link** (`SuiteUtils.copyShareLink()`) puts the filters in readable query parameters (`org`, `cp`, `juris`, `use`, `date`) and the assessment in one compact `state` parameter. On page load, `SuiteUtils.decodeUrlState()` restores it. If the assessment is too large for a link, notes are left out first, then timestamps, then the whole assessment, and a toast says what was dropped. A shared link opens in view mode and does not overwrite what this browser has saved. **Save this assessment to this browser** adopts it.
-- **Share links carry what you typed.** Owner names, notes and N/A rationales go into the link. A note under the toolbar and in the storage note says so, and a reminder toast appears after copying a link that carries assessment data. Links can end up in chat previews, proxy logs and browser history.
+- **Copy share link** (`SuiteUtils.copyShareLink()`) puts the filters in readable query parameters (`org`, `cp`, `juris`, `use`, `date`) and the assessment in one compact `state` parameter. On page load, `SuiteUtils.decodeUrlState()` restores it. If the assessment is too large for a link, notes are left out first, then timestamps, then the whole assessment, and a toast says what was dropped. A shared link (or `?sample=1`) opens in view mode and never overwrites what this browser has saved: edits and **Reset** only change the view. **Save this assessment to this browser** adopts it after confirming, and only leaves view mode once the browser has actually stored it. **Close it and open my saved assessment** returns to local data.
+- **Share links carry what you typed, for in-scope controls only.** Owner names, notes and N/A rationales go into the link, but only for controls in scope for the current profile. Entries on out-of-scope controls (for example issuer controls after switching to End-User) are left out unless you tick the opt-in checkbox, which states how many controls it would add. The opt-in is cleared whenever the assessment is replaced (closing a shared or sample view, saving a link, import, Reset, sample) or the set of out-of-scope entries changes, so it never carries over to other data. A note under the toolbar and in the storage note says so, and a reminder toast appears after copying a link that carries assessment data. Links can end up in chat previews, proxy logs and browser history.
 - **Content-Security-Policy.** `index.html` sets `default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:` (`img-src data:` keeps the inline SVG favicon working). The page makes no network calls.
 - **Export JSON** revokes its download object URL after 1000 ms, matching the shared helper.
 - **Freshness.** Each source has a verification date. `SuiteUtils.formatVerifiedPill()` and `formatFreshnessBadge()` compare it with today's date when the page opens and show "Verify freshness" once it is more than 30 days old. GENIUS Act controls show a live countdown to 18 Jan 2027 using `SuiteUtils.formatCountdown()`. None of this is hardcoded.
@@ -88,7 +88,9 @@ Every entry shows its owner, function, target quarter and last status change.
 ### Other
 
 - **Sample assessment.** An illustrative APAC corporate treasury as End-User / Treasury, doing cross-border B2B across MAS, HKMA and US, with owners and target quarters. It includes one Mandatory N/A without a rationale to demonstrate the blocker rule. It does not describe any real organisation.
-- **JSON export and import** (schema version 2, which includes the new fields) and **Reset**.
+- **JSON export and import** (schema version 2, which includes the new fields) and **Reset**. Import only accepts this app's exports: the `schema` name, a supported `version` (exactly 2, or legacy 1), valid profile values and correctly typed items with known control IDs and statuses. A version 1 file may only use the fields, organisations and 28 controls that existed in version 1. Over-length notes (2,000 characters), owners (120) and rationales (500), and impossible timestamps such as 30 February, are rejected rather than truncated or rolled over. Anything else is rejected with a reason and nothing changes. Replacing a saved assessment, by import or Reset, asks for confirmation first.
+- **Storage failures are visible.** If the browser blocks local storage or is full, a persistent warning appears with **Export JSON** and a retry button that retries what actually failed (reading saved work, closing a shared view, an import, saving a link, or an ordinary save); the page never reports a save that did not happen. If the saved assessment cannot be read, nothing is written until it has been read or you confirm overwriting it, and a shared or sample view (and its URL) stays open until the saved assessment has actually been read.
+- **One status classification.** Control cards, summary counts, the action plan, the print summary and the CSV blocker column all use the same function, so they always agree. Only known status strings count; anything else is treated as unassessed.
 - Toast messages use `SuiteUtils.showToast()`.
 
 ## Source rules
@@ -112,6 +114,14 @@ You can also open `index.html` directly in a browser.
 
 Add `?sample=1` to the URL to open the sample assessment without writing to local storage.
 
+## Tests
+
+```bash
+node --test
+```
+
+`tests/regression.test.mjs` uses only Node's built-in `node:test`, `node:assert` and `node:vm` (Node 18+). It loads `suite-utils.js` and `app.js` unmodified into a fake browser context and covers Reset in shared and sample views, strict JSON import, storage failures, consistent status classification, and share-link scope, plus the second-round fixes: version-specific import validation, safe storage recovery, the Action Plan empty state and share opt-in reset.
+
 ## Export the A4 PDF
 
 Click **Export A4 PDF / Print** and choose "Save as PDF". Turn on "Background graphics" so the badges and bars keep their colours. The page size is A4 portrait with 14/14/16/14 mm margins, set once in `tokens.css`. The old 15 mm top margin in `styles.css` was removed to resolve the conflict. Buttons and inputs are hidden in the PDF. Each control prints its status pill, owner line and any notes. The sample prints as about 9 pages: one summary page and eight pages of detail.
@@ -127,6 +137,7 @@ google-chrome --headless=new --no-pdf-header-footer \
 | --- | --- |
 | `index.html` | Page structure. Loads `suite-utils.js` before `app.js` |
 | `app.js` | Control data, sources, hard filters, counts, blockers, CSV, share link, rendering |
+| `tests/regression.test.mjs` | Dependency-free regression tests (`node --test`) |
 | `suite-utils.js` | Unmodified copy of `shared/suite-utils.js` (CSV, URL state, toast, freshness, print header) |
 | `tokens.css` | Copy of `shared/tokens.css` (tokens, utility classes, badges, toast, A4 print rules), with the remote font import replaced by local `./fonts/` `@font-face` rules |
 | `styles.css` | App styles and app-specific print rules |
