@@ -26,14 +26,16 @@
     <div class="toolbar" role="toolbar" aria-label="Assessment actions">
       <button type="button" class="btn btn-primary" id="btn-print">Export A4 PDF / Print</button>
       <button type="button" class="btn" id="btn-csv">Export CSV Action Plan</button>
-      <button type="button" class="btn" id="btn-share" aria-describedby="share-note" title="The link carries the owner names, notes and N/A rationales you have entered">Copy share link</button>
+      <button type="button" class="btn" id="btn-share" aria-describedby="share-note" title="The link carries the owner names, notes and N/A rationales you have entered for in-scope controls">Copy share link</button>
       <button type="button" class="btn" id="btn-sample">Load sample assessment</button>
       <button type="button" class="btn" id="btn-export">Export JSON</button>
       <button type="button" class="btn" id="btn-import">Import JSON</button>
       <input type="file" id="file-import" accept="application/json,.json" hidden>
       <button type="button" class="btn btn-quiet" id="btn-reset">Reset</button>
-      <p class="share-note" id="share-note">Share links carry the owner names, notes and N/A rationales you have entered, not just your filters. Links can end up in chat previews, logs and browser history, so remove anything sensitive before sharing.</p>
+      <label class="toggle share-opt" id="share-out-wrap" hidden><input type="checkbox" id="f-share-out"> <span id="share-out-label"></span></label>
+      <p class="share-note" id="share-note">Share links carry the owner names, notes and N/A rationales you have entered for controls in scope for your current profile, not just your filters. Entries for out-of-scope controls are left out unless you tick the option to include them. Links can end up in chat previews, logs and browser history, so remove anything sensitive before sharing.</p>
     </div>
+    <div class="storage-warning" id="storage-warning" role="alert" hidden></div>
 
     <nav class="page-nav" aria-label="On this page">
       <a href="#profile">Profile</a>
@@ -134,7 +136,7 @@
     <section class="section" id="domains" aria-labelledby="domains-h">
       <div class="section-head">
         <h2 id="domains-h">6 Readiness Domains</h2>
-        <p class="section-aside">Mark each control and set an owner, function and target quarter. Everything saves on this device only.</p>
+        <p class="section-aside">Mark each control and set an owner, function and target quarter. Everything saves on this device only; if this browser blocks storage, a warning appears and Export JSON keeps a copy.</p>
       </div>
       <nav class="domain-nav" aria-label="Domains" id="domain-nav"></nav>
       <div id="domain-list"></div>
@@ -148,7 +150,7 @@
     <p><strong>What a status means.</strong> In place: the control operates today and you could evidence it. In progress: work is under way but the control is not yet operating. Gap: no control exists. N/A: the control is in scope by profile, but you have judged it does not apply. A Mandatory control marked N/A needs a written rationale. Each status change records a timestamp on this device.</p>
     <p><strong>Sources.</strong> Every regulatory fact and date comes from the public sources below, verified on 21 Dec 2026. The freshness badges compare that date with today’s date when you open the page, and flag sources older than 30 days. Sources published by a regulator or standard-setter are marked “Official”; the rest are secondary guides, press or professional-services commentary. Sources marked “Outside verified register” are not yet in the suite’s verified source register. Controls link to them for further reading but do not rely on them for regulatory facts. Where a source register gives no publication date or licence number, the page says “Not publicly disclosed”. The MAS stablecoin framework is still at consultation stage, so check final legislation before relying on it; MAS-side reserve and redemption controls (RES-10, RES-11) are therefore Recommended. Where the cited sources are silent the page says “Not stated in cited sources”: this covers regime-specific FATF Travel Rule thresholds and implementation, GENIUS Act timing for intermediaries and distributors, GENIUS Act foreign-issuer comparability, and the DIFC (DFSA) regime, which you should confirm separately with counsel.</p>
     <div id="source-groups"></div>
-    <p class="storage-note">Your assessment is stored only in this browser’s local storage and is never sent anywhere. “Copy share link” puts your filters and assessment in the link itself, including any owner names, notes and N/A rationales you have entered, so anyone you send it to can open it in their own browser. Links can end up in chat previews, proxy logs and browser history; remove anything sensitive before sharing. Export JSON to keep a full copy.</p>
+    <p class="storage-note">Your assessment is stored only in this browser’s local storage and is never sent anywhere. “Copy share link” puts your filters and the assessment of in-scope controls in the link itself, including any owner names, notes and N/A rationales you have entered (out-of-scope entries only if you opt in), so anyone you send it to can open it in their own browser. Links can end up in chat previews, proxy logs and browser history; remove anything sensitive before sharing. Export JSON to keep a full copy.</p>
     <p class="disclaimer">Public information only. Not legal, regulatory, accounting, tax or investment advice.</p>
   </footer>
 </div>
